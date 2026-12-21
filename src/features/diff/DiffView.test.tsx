@@ -59,6 +59,38 @@ describe("DiffView", () => {
     expect(rowOf("one")).toHaveTextContent("11 one");
   });
 
+  it("colors the code when the language of the file is known", () => {
+    const code = {
+      ...DIFF,
+      hunks: [
+        {
+          header: "@@ -1 +1 @@",
+          lines: [
+            {
+              kind: "added" as const,
+              oldLine: null,
+              newLine: 1,
+              text: 'const name = "gitoverlord";',
+            },
+          ],
+        },
+      ],
+    };
+    render(<DiffView label="Diff" diff={code} path="src/name.ts" />);
+
+    expect(screen.getByText("const")).toHaveAttribute("data-syntax", "keyword");
+    expect(screen.getByText('"gitoverlord"')).toHaveAttribute(
+      "data-syntax",
+      "string",
+    );
+  });
+
+  it("shows plain text for a file of an unknown language", () => {
+    render(<DiffView label="Diff" diff={DIFF} path="notes.txt" />);
+
+    expect(screen.getByText("three")).not.toHaveAttribute("data-syntax");
+  });
+
   it("tells the user that a binary file has no lines", () => {
     render(
       <DiffView label="Diff" diff={{ ...DIFF, binary: true, hunks: [] }} />,

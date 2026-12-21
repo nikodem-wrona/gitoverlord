@@ -91,8 +91,10 @@ describe("AppShell with a repository", () => {
     );
 
     expect(
-      await screen.findByText("const REVEAL_DELAY = 120;"),
-    ).toBeInTheDocument();
+      await screen.findByRole("group", {
+        name: "Diff of src/features/history/StarMap.tsx",
+      }),
+    ).toHaveTextContent("const REVEAL_DELAY = 120;");
     expect(screen.getByText("Commit b7e41c9")).toBeInTheDocument();
   });
 
