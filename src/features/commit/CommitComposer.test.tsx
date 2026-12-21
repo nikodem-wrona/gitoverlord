@@ -84,4 +84,50 @@ describe("CommitComposer", () => {
 
     await waitFor(() => expect(commitChanges).toHaveBeenCalledOnce());
   });
+
+  it("lets Codex write the message of the staged changes", async () => {
+    mockRepository();
+    renderComposer();
+    await screen.findByText("3 staged");
+
+    const write = await screen.findByRole("button", {
+      name: "Write the commit message with Codex",
+    });
+    await waitFor(() => expect(write).toBeEnabled());
+    fireEvent.click(write);
+
+    await waitFor(() =>
+      expect((field(/Summary/) as HTMLInputElement).value).toMatch(
+        /^Update .+ and 2 more files$/,
+      ),
+    );
+    expect((field(/Description/) as HTMLTextAreaElement).value).toContain(
+      "demo Codex",
+    );
+  });
+
+  it("tells how to sign in when Codex is signed out", async () => {
+    mockRepository({ codexStatus: () => "signedOut" });
+    renderComposer();
+
+    const write = await screen.findByRole("button", {
+      name: "Write the commit message with Codex",
+    });
+    expect(write).toBeDisabled();
+    expect(write).toHaveAttribute(
+      "title",
+      "Run codex login to sign in to Codex.",
+    );
+  });
+
+  it("shows no Codex button when Codex is not installed", async () => {
+    mockRepository({ codexStatus: () => "missing" });
+    renderComposer();
+    await screen.findByText("3 staged");
+    await waitFor(() => expect(commitButton()).toBeInTheDocument());
+
+    expect(
+      screen.queryByRole("button", { name: /with Codex/ }),
+    ).not.toBeInTheDocument();
+  });
 });

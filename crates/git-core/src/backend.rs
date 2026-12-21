@@ -3,8 +3,8 @@ use std::path::Path;
 use crate::GitError;
 use crate::libgit::Git2Backend;
 use crate::model::{
-    Branch, CommitDetail, ConflictFile, DiffTarget, FileDiff, HostToken, HunkTarget, LogPage,
-    OperationResult, Progress, Remote, RepoSummary, ResetMode, ResetReceipt, Resolution,
+    Branch, ChangeText, CommitDetail, ConflictFile, DiffTarget, FileDiff, HostToken, HunkTarget,
+    LogPage, OperationResult, Progress, Remote, RepoSummary, ResetMode, ResetReceipt, Resolution,
     StashEntry, WorkingTree,
 };
 
@@ -32,6 +32,11 @@ pub trait GitBackend {
     fn stashes(&self) -> Result<Vec<StashEntry>, GitError>;
     /// Reads the remotes with their remote branches.
     fn remotes(&self) -> Result<Vec<Remote>, GitError>;
+    /// Reads the staged changes as a patch, for a writer of commit messages.
+    fn staged_changes(&self) -> Result<ChangeText, GitError>;
+    /// Reads the commits of `HEAD` that `base` does not have, with their patch.
+    /// `base` is a branch, a remote branch, or a commit.
+    fn branch_changes(&self, base: &str) -> Result<ChangeText, GitError>;
 
     /// Adds the changes of `paths` to the index.
     fn stage(&self, paths: &[String]) -> Result<(), GitError>;

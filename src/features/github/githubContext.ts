@@ -4,6 +4,8 @@ import { createContext, useContext } from "react";
 export interface GitHubApi {
   openSignIn(): void;
   openClone(): void;
+  /** Opens the dialog of a new pull request from the current branch of the repository at `path`. */
+  openCreatePull(path: string): void;
 }
 
 export const GitHubContext = createContext<GitHubApi | null>(null);

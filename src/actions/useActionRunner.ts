@@ -16,12 +16,12 @@ export function useActionRunner() {
   const [asking, setAsking] = useState<Action | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   // The state changes after the next render. This ref stops a second run before it.
-  const running = useRef(false);
+  const running = useRef<Action | null>(null);
   const { succeed, fail } = results;
 
   const execute = useCallback(
     async (action: Action, text: string) => {
-      running.current = true;
+      running.current = action;
       setBusy(action);
       const stopProgress = showProgress(toast, action);
       try {
@@ -34,7 +34,7 @@ export function useActionRunner() {
         return undefined;
       } finally {
         stopProgress();
-        running.current = false;
+        running.current = null;
         setBusy(null);
       }
     },
@@ -43,8 +43,9 @@ export function useActionRunner() {
 
   const run = useCallback(
     function start(action: Action) {
-      if (running.current) return;
-      if (action.blocked) {
+      if (running.current) {
+        toast.info(action.label, waitText(running.current));
+      } else if (action.blocked) {
         toast.info(action.label, action.blocked);
       } else if (action.prompt || action.confirm || action.choose) {
         setAsking(action);
@@ -62,6 +63,12 @@ export function useActionRunner() {
   const cancel = () => setAsking(null);
 
   return { run, busy, last: results.last, asking, answer, cancel };
+}
+
+/** Tells the user why a second action does not start. */
+function waitText(running: Action): string {
+  const cancel = running.cancel ? " or cancel it" : "";
+  return `${running.label} runs now. Wait for its result${cancel}, then try again.`;
 }
 
 /** Starts the action that follows a result, if the result has one. */
@@ -100,11 +107,18 @@ function useResults() {
   return { last, succeed, fail };
 }
 
-/** Shows a notification if the action takes some time. Returns a function that removes it. */
+/**
+ * Shows a notification if the action takes some time, with a Cancel button if
+ * the action can stop. Returns a function that removes it.
+ */
 function showProgress(toast: ToastApi, action: Action): () => void {
   let id: number | undefined;
+  const { cancel } = action;
   const timer = setTimeout(() => {
-    id = toast.info("Working", action.label, { sticky: true });
+    id = toast.info("Working", action.label, {
+      sticky: true,
+      action: cancel && { label: "Cancel", run: cancel },
+    });
   }, PROGRESS_DELAY);
   return () => {
     clearTimeout(timer);

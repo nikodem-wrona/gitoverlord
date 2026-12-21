@@ -8,3 +8,8 @@
 .form > button {
   align-self: stretch;
 }
+
+.tools {
+  display: flex;
+  justify-content: flex-end;
+}

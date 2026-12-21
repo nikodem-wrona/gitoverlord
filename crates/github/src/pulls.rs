@@ -105,15 +105,17 @@ impl GitHub {
     }
 
     /// Opens a pull request from the branch `head` into the branch `base`.
+    /// `description` is Markdown, and can be empty.
     pub fn create_pull_request(
         &self,
         repository: &RepoId,
         title: &str,
+        description: &str,
         head: &str,
         base: &str,
     ) -> Result<CreatedPull, GitError> {
         let path = format!("/repos/{}/pulls", repository.full_name());
-        let body = json!({ "title": title, "head": head, "base": base });
+        let body = json!({ "title": title, "body": description, "head": head, "base": base });
         let created: CreatedAnswer = self.post(&path, &body)?;
         Ok(CreatedPull {
             number: created.number,
@@ -203,10 +205,13 @@ mod tests {
             r#"{"number":13,"html_url":"https://github.com/o/r/pull/13"}"#,
         )]);
 
-        let created =
-            server
-                .client(Some("t"))
-                .create_pull_request(&repo(), "Add sync", "feat/sync", "main");
+        let created = server.client(Some("t")).create_pull_request(
+            &repo(),
+            "Add sync",
+            "Adds *sync*.",
+            "feat/sync",
+            "main",
+        );
 
         let created = created.unwrap();
         assert_eq!(created.number, 13);
@@ -215,5 +220,6 @@ mod tests {
         assert_eq!(request.path, "/repos/o/r/pulls");
         let body: Value = serde_json::from_str(&request.body).unwrap();
         assert_eq!(body["head"], "feat/sync");
+        assert_eq!(body["body"], "Adds *sync*.");
     }
 }

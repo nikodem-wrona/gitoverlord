@@ -76,6 +76,11 @@ export interface ActionSpec {
   /** Asks the user to pick one option before the action runs. */
   choose?: Choice;
   /**
+   * Stops a long run. The progress notification then has a Cancel button, and
+   * `run` must end soon after.
+   */
+  cancel?(): void;
+  /**
    * Does the work. `text` is the answer to the prompt, the picked option, or an empty string.
    *
    * Return an `Outcome` to show a notification. A thrown error shows a failure.

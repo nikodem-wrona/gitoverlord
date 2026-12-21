@@ -32,7 +32,8 @@ make_release() {
   else
     cp "$program" "$download"
   fi
-  minisign -S -s "$work/key.sec" -m "$download" >/dev/null
+  # minisign 2 names the signature of a post-quantum key `.minisig2`. Name the file, so each version writes `.minisig`.
+  minisign -S -s "$work/key.sec" -m "$download" -x "$download.minisig" >/dev/null
   # The Tauri signer writes the signature file as base64 text on one line.
   entry="{ \"signature\": \"$(base64 <"$download.minisig" | tr -d '\n')\", \"url\": \"file://$download\" }"
   cat >"$1/latest.json" <<EOF
@@ -68,7 +69,13 @@ config_key="$(sed -n 's/.*"pubkey": "\(.*\)".*/\1/p' "$root/src-tauri/tauri.conf
 grep -q "^PUBLIC_KEY=\"$config_key\"$" "$root/install.sh" ||
   fail "install.sh does not have the public key of src-tauri/tauri.conf.json."
 
-minisign -G -W -p "$work/key.pub" -s "$work/key.sec" >/dev/null
+# minisign 2 makes a post-quantum key by default, and `-E` makes an Ed25519 key.
+# The Tauri signer makes an Ed25519 key, so the test makes one too.
+keygen=(-G -W)
+if minisign -h 2>&1 | grep -qE '(^|[[:space:]])-E([[:space:]]|$)'; then
+  keygen+=(-E)
+fi
+minisign "${keygen[@]}" -p "$work/key.pub" -s "$work/key.sec" >/dev/null
 sed "s|^PUBLIC_KEY=.*|PUBLIC_KEY=\"$(tail -n 1 "$work/key.pub")\"|" "$root/install.sh" >"$work/install.sh"
 make_release "$work/release"
 

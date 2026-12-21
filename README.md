@@ -32,6 +32,7 @@ gitoverlord is an open-source desktop Git client. It is an alternative to GitHub
 - **History operations**: Merge, rebase, cherry-pick, revert, and reset. The notification of each operation has an **Undo** button.
 - **Conflict resolver**: For each conflict, select the current lines, the incoming lines, or both. The application then writes the file and stages it.
 - **GitHub**: Sign in, clone your repositories, and create pull requests. The **Pull requests** tab shows the state of the checks.
+- **Codex**: Codex writes your commit messages and pull requests. gitoverlord runs the Codex CLI that you signed in to, so your ChatGPT plan pays, not an API key.
 - **Command palette**: Press ⌘K, or Ctrl+K on Windows and Linux, to find a command. Many commands also have a shortcut.
 - **Themes, sound, and calm mode**: Select one of three themes, turn on a sound for each result, or stop all animations.
 - **Accessibility**: You can use each function with the keyboard and with a screen reader.
@@ -152,6 +153,8 @@ On the timeline, the left and right arrow keys select an older or a newer commit
 
 Select **Amend the last commit** to replace the last commit. If the fields are empty, they then show the message of the last commit.
 
+When Codex is installed, select **Write with Codex** to let it write the summary and the description of the staged changes. If you already typed a text, gitoverlord asks before Codex replaces it, and **Undo** puts it back. Select **Cancel** in the progress notification to stop Codex. See [Codex](#codex).
+
 The **+** and **−** columns show the added and the removed lines of each file. A change of more than 1 000 files shows the line counts of the first 1 000 files only, so that a large change stays fast.
 
 ### Branches and stash
@@ -249,7 +252,19 @@ Select **Clone from GitHub** on the start screen to see your repositories. Type 
 
 The **Pull requests** tab shows the open pull requests of the GitHub remote, with the state of their checks. The GitHub remote is `origin`, or else the first remote on github.com. Select a pull request, then select **Open on GitHub** to see it in your browser.
 
-To create a pull request, publish the current branch. Then select **Create…** on the **Pull requests** tab and type a title. The pull request goes into the default branch of the repository.
+To create a pull request, publish the current branch. Then select **Create…** on the **Pull requests** tab, and type a title and a description. Or select **Write with Codex** to let Codex write them from the commits of the branch. The pull request goes into the default branch of the repository.
+
+### Codex
+
+Codex can write your commit messages and the title and the description of a pull request. gitoverlord does not sign in to OpenAI and does not read your credentials. It runs the Codex CLI that you installed and signed in to, so your ChatGPT plan pays for each text.
+
+1. Install the [Codex CLI](https://github.com/openai/codex), for example with `npm install -g @openai/codex` or `brew install codex`.
+2. In a terminal, run `codex login` and select **Sign in with ChatGPT**.
+3. In gitoverlord, open **Options**. The Codex section shows the state of Codex. Select **Check again** after a change.
+
+gitoverlord finds `codex` on the `PATH` and in the usual install folders, for example `/opt/homebrew/bin`, `~/.local/bin`, and the folders of nvm. When Codex is not installed, gitoverlord shows no Codex button.
+
+The diff goes to OpenAI only when you select **Write with Codex**. Codex runs in a read-only sandbox, keeps no session, and gets at most 60 KB of the diff. Codex runs in an empty folder, so it does not read the files or the `AGENTS.md` of the repository. It follows the style of your last commit messages. If Codex signed in with an API key, the OpenAI API bills each text, and the options tell you so.
 
 ### Command palette and shortcuts
 

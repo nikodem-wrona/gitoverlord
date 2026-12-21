@@ -148,6 +148,7 @@ interface PullToolsProps {
 
 function PullTools({ path, list, selected }: PullToolsProps) {
   const client = useQueryClient();
+  const api = useGitHub();
   const current = useBranches(path).data?.find((branch) => branch.current);
   const refresh = () =>
     void client.invalidateQueries({ queryKey: githubKeys.pulls(path) });
@@ -155,7 +156,7 @@ function PullTools({ path, list, selected }: PullToolsProps) {
   return (
     <>
       <ActionButton
-        action={createPullAction(client, path, list, current)}
+        action={createPullAction(api, path, list, current)}
         text="Create…"
         variant="primary"
       />

@@ -25,6 +25,7 @@ Phases 0 to 4 are the minimum product. Each phase ends with a version that you c
 ```
 crates/git-core/   Rust library without Tauri: domain types, git access, tests
 crates/github/     Rust library without Tauri: GitHub sign-in, API, keychain
+crates/codex/      Rust library without Tauri: runs the Codex CLI of the user
 src-tauri/         Tauri shell: one small file for each command group
 src/app/           application root and providers
 src/hud/           design system: tokens, primitives, motion
@@ -156,7 +157,16 @@ Done when a signed 1.0 release runs on macOS, Windows, and Linux.
 - [ ] Updater key, Apple certificate, and Windows signing account in the release secrets
 - [ ] Signed 1.0 release
 
-## Practices
+### Phase 8: Coding agents
+
+Done when Codex and Claude Code write texts with the subscription of the user, not with an API key.
+
+- [x] Find the Codex CLI and read its sign-in state
+- [x] Commit message from the staged changes, with Codex
+- [x] Pull request title and description from the commits of the branch, with Codex
+- [ ] Claude Code, through the unmodified `claude` program of the user
+- [ ] Explain a commit
+- [ ] Suggestions in the conflict resolver
 
 Tools enforce these rules. CI fails when a rule fails.
 
@@ -175,6 +185,7 @@ Tools enforce these rules. CI fails when a rule fails.
 - **Renders:** a progress event of a network operation renders only the components that show the progress. The timeline renders again only when an operation starts or stops.
 - **Read-only core:** `git2` does each read operation. A read operation must not write to the repository.
 - **Write operations:** the system `git` does each write operation, so hooks, signing, and the configuration of the user apply. Each write operation runs in an action. The background fetch is the only exception.
+- **Coding agents:** gitoverlord never signs in to OpenAI or Anthropic, and never reads their credentials. It runs the program that the user installed and signed in to, so the plan of the user pays. An agent gets the diff only when the user asks for a text. Codex runs in an empty folder, with a read-only sandbox and `--ephemeral`. The user can cancel a run, and Undo puts back a text that Codex replaced.
 - **Secrets:** the GitHub token stays in the backend and in the keychain. The user interface never receives it. A `git` process gets it through its environment, not on the command line.
 - **Network operations:** one network operation runs at a time. `git` gets the credentials from the credential helper and the SSH agent of the system. It must fail, not wait for a password.
 - **Sample data:** `pnpm dev` in a browser has no Rust core. The demo backend in `src/demo` gives a sample repository, and the status bar shows "Demo data". The release bundle does not contain the demo backend. The web demo on GitHub Pages is the same frontend with the demo backend.
@@ -208,4 +219,7 @@ Tools enforce these rules. CI fails when a rule fails.
 - **GitHub token for git:** after a sign-in, the token replaces the credential helpers of the user for github.com in the `git` processes of gitoverlord. A user with a second GitHub account must sign in with the account that has the access.
 - **Large working trees:** the status scans the full working tree, also when it counts no lines. The scan time grows with the number of files that are not ignored. Add the generated folders to `.gitignore`.
 - **Accessibility tests:** jsdom has no layout, so axe does not check the colors of the components. The contrast test checks the tokens only.
+- **Codex CLI:** gitoverlord runs `codex exec` and `codex login status`. A new version of Codex can change their flags or their output. The status reads "API key" in the output of `codex login status`. A run without a network waits for ever, so the run stops after 3 minutes.
+- **Codex PATH:** an application that starts from the Finder on macOS gets a short `PATH`. gitoverlord looks for `codex` in the usual install folders too, and gives them to `codex` in its `PATH`, so that the npm script finds `node`.
+- **Subscription rules:** OpenAI permits open-source clients to use a ChatGPT plan. Anthropic does not permit a third-party app to offer a Claude.ai sign-in or to route requests through plan credentials. It permits a user to sign in to the unmodified Claude Code program. Claude Code support must run that program and must not read its credentials.
 - **Linux file watches:** inotify needs one watch for each folder. A very large working tree can reach the limit of the system. The repository then opens without automatic refresh.

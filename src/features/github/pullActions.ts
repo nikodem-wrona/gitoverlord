@@ -9,42 +9,62 @@ import {
   unwrap,
 } from "@/ipc";
 
+import type { GitHubApi } from "./githubContext";
 import { fromGitHub, githubKeys } from "./queries";
 
-/** Asks for a title, then opens a pull request from the current branch into the default branch. */
+/** Opens the dialog of a new pull request from the current branch into the default branch. */
 export function createPullAction(
-  client: QueryClient,
+  api: GitHubApi,
   path: string,
   list: PullList | null | undefined,
   branch: Branch | undefined,
 ): Action {
-  const base = list?.defaultBranch ?? "";
   return defineAction({
     id: "github.createPull",
     label: "Create a pull request…",
     group: "GitHub",
     blocked: createBlocked(list, branch),
-    prompt: {
-      title: `Pull request into ${base}`,
-      label: "Title",
-      placeholder: "Add the sync panel",
-      submit: "Create",
-    },
-    run: async (title) => {
+    run: () => api.openCreatePull(path),
+  });
+}
+
+/** The text of a new pull request. */
+export interface PullText {
+  title: string;
+  body: string;
+}
+
+/** Opens the pull request of `text` from the current branch into `base`. */
+export function submitPullAction(
+  client: QueryClient,
+  path: string,
+  base: string,
+  text: PullText,
+  onDone: () => void,
+): Action {
+  const title = text.title.trim();
+  return defineAction({
+    id: "github.submitPull",
+    label: `Open the pull request into ${base}`,
+    group: "GitHub",
+    blocked: title === "" ? "Write a title first." : undefined,
+    run: async () => {
       const created = await fromGitHub(
         client,
-        commands.githubCreatePullRequest(path, title, base),
+        commands.githubCreatePullRequest(path, title, text.body.trim(), base),
       );
       void client.invalidateQueries({ queryKey: githubKeys.pulls(path) });
+      onDone();
       return {
         title: `Pull request #${created.number} opened`,
-        message: `${branch?.name} → ${base}`,
+        message: title,
       };
     },
   });
 }
 
-function createBlocked(
+/** The reason why the current branch cannot get a pull request. */
+export function createBlocked(
   list: PullList | null | undefined,
   branch: Branch | undefined,
 ): string | undefined {

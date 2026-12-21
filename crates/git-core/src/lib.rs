@@ -22,10 +22,11 @@ pub use backend::{GitBackend, open_repo, open_repo_with_token};
 pub use clone::{clone_repo, clone_target};
 pub use error::GitError;
 pub use model::{
-    Branch, ChangeKind, Commit, CommitDetail, ConflictBlock, ConflictChoice, ConflictFile,
-    ConflictSide, DiffHunk, DiffLine, DiffTarget, FileDelta, FileDiff, Head, HostToken, HunkTarget,
-    LineKind, LogPage, Operation, OperationKind, OperationResult, Progress, Remote, RepoSummary,
-    ResetMode, ResetReceipt, Resolution, StashEntry, WorkingTree,
+    Branch, COMMIT_LIMIT, ChangeKind, ChangeText, Commit, CommitDetail, ConflictBlock,
+    ConflictChoice, ConflictFile, ConflictSide, DiffHunk, DiffLine, DiffTarget, FileDelta,
+    FileDiff, Head, HostToken, HunkTarget, LineKind, LogPage, Operation, OperationKind,
+    OperationResult, PATCH_LIMIT, Progress, Remote, RepoSummary, ResetMode, ResetReceipt,
+    Resolution, StashEntry, WorkingTree,
 };
 pub use recent::{RecentRepo, RecentStore};
 pub use version::GitVersion;
