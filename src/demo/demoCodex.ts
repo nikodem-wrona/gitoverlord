@@ -4,7 +4,7 @@ import { currentBranch, type DemoRepository, reject } from "./demoRepository";
 
 type CodexHandlers = Pick<
   MockCommandHandlers,
-  "codexStatus" | "codexCommitMessage" | "codexPullRequest"
+  "codexStatus" | "codexCommitMessage" | "codexPullRequest" | "codexCancel"
 >;
 
 /** The demo Codex is signed in with ChatGPT, and writes from the names of the files. */
@@ -13,6 +13,8 @@ export function codexHandlers(repo: DemoRepository): CodexHandlers {
     codexStatus: () => "plan",
     codexCommitMessage: () => commitMessage(repo),
     codexPullRequest: ({ base }) => pullDraft(repo, base),
+    // The demo Codex answers at once, so there is nothing to stop.
+    codexCancel: () => undefined,
   };
 }
 

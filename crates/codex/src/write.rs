@@ -1,7 +1,5 @@
 //! The texts that Codex writes.
 
-use std::path::Path;
-
 use git_core::{ChangeText, GitError};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -28,7 +26,7 @@ pub struct PullDraft {
 }
 
 impl Codex {
-    /// Writes a commit message for the staged changes of the repository at `dir`.
+    /// Writes a commit message for the staged changes.
     /// `recent` are the subjects of the last commits, so the message has their style.
     ///
     /// # Errors
@@ -36,12 +34,11 @@ impl Codex {
     /// Returns `GitError::Service` when Codex fails or does not answer.
     pub fn commit_message(
         &self,
-        dir: &Path,
         changes: &ChangeText,
         recent: &[String],
     ) -> Result<CommitMessage, GitError> {
         let prompt = prompt::commit(changes, recent);
-        self.ask(dir, &prompt, &["summary", "description"])
+        self.ask(&prompt, &["summary", "description"])
     }
 
     /// Writes the title and the description of a pull request for the commits of a branch.
@@ -49,17 +46,12 @@ impl Codex {
     /// # Errors
     ///
     /// Returns `GitError::Service` when Codex fails or does not answer.
-    pub fn pull_request(&self, dir: &Path, changes: &ChangeText) -> Result<PullDraft, GitError> {
-        self.ask(dir, &prompt::pull(changes), &["title", "body"])
+    pub fn pull_request(&self, changes: &ChangeText) -> Result<PullDraft, GitError> {
+        self.ask(&prompt::pull(changes), &["title", "body"])
     }
 
-    fn ask<T: DeserializeOwned>(
-        &self,
-        dir: &Path,
-        prompt: &str,
-        fields: &[&str],
-    ) -> Result<T, GitError> {
-        let answer = exec::run(&self.program, dir, prompt, &schema(fields))?;
+    fn ask<T: DeserializeOwned>(&self, prompt: &str, fields: &[&str]) -> Result<T, GitError> {
+        let answer = exec::run(&self.program, prompt, &schema(fields))?;
         serde_json::from_str(&answer).map_err(|error| {
             GitError::Service(format!("Codex gave an answer of the wrong form: {error}"))
         })
@@ -99,7 +91,8 @@ mod tests {
         let program = root.path().join("codex");
         let script = format!(
             "#!/bin/sh\ndir=$(dirname \"$0\")\ncat > \"$dir/prompt.txt\"\necho \"$@\" > \"$dir/args.txt\"\n\
-             while [ $# -gt 0 ]; do [ \"$1\" = --output-last-message ] && out=$2; shift; done\n{body}\n"
+             while [ $# -gt 0 ]; do [ \"$1\" = --output-last-message ] && out=$2; [ \"$1\" = --cd ] && cd=$2; shift; done\n\
+             ls -A \"$cd\" > \"$dir/cd.txt\"\n{body}\n"
         );
         fs::write(&program, script).unwrap();
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
@@ -124,7 +117,7 @@ mod tests {
         let answer = r#"printf '{"summary":"Add two","description":"Why."}' > "$out""#;
         let (root, codex) = fake_codex(answer);
 
-        let message = codex.commit_message(root.path(), &changes(), &[]).unwrap();
+        let message = codex.commit_message(&changes(), &[]).unwrap();
 
         let expected = CommitMessage {
             summary: "Add two".into(),
@@ -135,6 +128,9 @@ mod tests {
         let args = read(&root, "args.txt");
         assert!(args.starts_with("exec --sandbox read-only --ephemeral"));
         assert!(args.trim_end().ends_with(" -"));
+        // Codex runs in an empty folder, not in the repository.
+        assert!(!args.contains(&root.path().display().to_string()));
+        assert_eq!(read(&root, "cd.txt"), "");
     }
 
     #[test]
@@ -142,7 +138,7 @@ mod tests {
         let answer = r#"printf '{"title":"Add two","body":"Adds *two*."}' > "$out""#;
         let (root, codex) = fake_codex(answer);
 
-        let draft = codex.pull_request(root.path(), &changes()).unwrap();
+        let draft = codex.pull_request(&changes()).unwrap();
 
         assert_eq!(
             draft,
@@ -156,11 +152,9 @@ mod tests {
 
     #[test]
     fn reports_the_error_of_codex() {
-        let (root, codex) = fake_codex("echo 'ERROR: usage limit reached' >&2\nexit 1");
+        let (_root, codex) = fake_codex("echo 'ERROR: usage limit reached' >&2\nexit 1");
 
-        let error = codex
-            .commit_message(root.path(), &changes(), &[])
-            .unwrap_err();
+        let error = codex.commit_message(&changes(), &[]).unwrap_err();
 
         assert_eq!(
             error,
@@ -170,9 +164,9 @@ mod tests {
 
     #[test]
     fn rejects_an_answer_of_the_wrong_form() {
-        let (root, codex) = fake_codex(r#"printf 'not json' > "$out""#);
+        let (_root, codex) = fake_codex(r#"printf 'not json' > "$out""#);
 
-        let error = codex.pull_request(root.path(), &changes()).unwrap_err();
+        let error = codex.pull_request(&changes()).unwrap_err();
 
         assert!(matches!(error, GitError::Service(text) if text.contains("wrong form")));
     }
@@ -181,9 +175,7 @@ mod tests {
     fn reports_a_program_that_does_not_start() {
         let codex = Codex::at(PathBuf::from("/no/such/codex"));
 
-        let error = codex
-            .commit_message(&PathBuf::from("."), &changes(), &[])
-            .unwrap_err();
+        let error = codex.commit_message(&changes(), &[]).unwrap_err();
 
         assert!(
             matches!(error, GitError::Service(text) if text.starts_with("Codex did not start"))

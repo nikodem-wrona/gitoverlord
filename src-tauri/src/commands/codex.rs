@@ -4,7 +4,7 @@
 //! ChatGPT plan of the user pays. The diff goes to OpenAI only when the user
 //! starts one of these commands.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use codex::{Codex, CodexStatus, CommitMessage, PullDraft};
 use git_core::{ChangeText, GitBackend, GitError, open_repo};
@@ -39,9 +39,17 @@ pub async fn codex_commit_message(path: String) -> Result<CommitMessage, GitErro
                     .collect()
             })
             .unwrap_or_default();
-        codex.commit_message(&PathBuf::from(&path), &changes, &recent)
+        codex.commit_message(&changes, &recent)
     })
     .await
+}
+
+/// Stops the Codex run of `codex_commit_message` or `codex_pull_request`.
+/// That command then fails with "Codex stopped."
+#[tauri::command]
+#[specta::specta]
+pub fn codex_cancel() {
+    codex::cancel();
 }
 
 /// Writes the title and the description of a pull request from the current
@@ -53,7 +61,7 @@ pub async fn codex_pull_request(path: String, base: String) -> Result<PullDraft,
         let codex = find_codex()?;
         let repo = open_repo(Path::new(&path))?;
         let changes = branch_changes(repo.as_ref(), &base)?;
-        codex.pull_request(&PathBuf::from(&path), &changes)
+        codex.pull_request(&changes)
     })
     .await
 }

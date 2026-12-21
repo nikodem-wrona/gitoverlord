@@ -38,7 +38,7 @@ export function CommitComposer({ repoPath, delay }: CommitComposerProps) {
     { staged, hasHead: headHash !== undefined },
     () => setDraft(EMPTY_DRAFT),
   );
-  const write = useCodexWriter(repoPath, staged, update);
+  const write = useCodexWriter(repoPath, staged, draft, update);
   useRegisterActions(write ? [action, write] : [action]);
 
   return (
@@ -79,11 +79,13 @@ export function CommitComposer({ repoPath, delay }: CommitComposerProps) {
 function useCodexWriter(
   repoPath: string,
   staged: number,
+  draft: CommitDraft,
   onWritten: (message: CommitMessage) => void,
 ): Action | undefined {
   const codex = useCodexStatus().data;
   if (codex === undefined || codex === "missing") return undefined;
-  return writeCommitAction(repoPath, codex, staged, onWritten);
+  const current = { summary: draft.summary, description: draft.description };
+  return writeCommitAction(repoPath, codex, staged, { current, onWritten });
 }
 
 function CodexTool({ action }: { action: Action }) {

@@ -1,5 +1,6 @@
 export {
   codexBlocked,
+  type CodexTarget,
   writeCommitAction,
   writePullAction,
 } from "./codexActions";

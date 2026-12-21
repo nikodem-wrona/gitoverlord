@@ -147,6 +147,11 @@ export const commands = {
 	 *  branch into `base`.
 	 */
 	codexPullRequest: (path: string, base: string, options?: InvokeOptions) => typedError<PullDraft, GitError>(__TAURI_INVOKE("codex_pull_request", { path, base }, options)),
+	/**
+	 *  Stops the Codex run of `codex_commit_message` or `codex_pull_request`.
+	 *  That command then fails with "Codex stopped."
+	 */
+	codexCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("codex_cancel", undefined, options),
 	/**  Asks the release server for a newer version. `None` when this version is the newest. */
 	checkForUpdate: (options?: InvokeOptions) => typedError<AppUpdate | null, GitError>(__TAURI_INVOKE("check_for_update", undefined, options)),
 	/**
@@ -743,6 +748,7 @@ export type MockCommandHandlers = {
     codexStatus: () => CodexStatus | Promise<CodexStatus>,
     codexCommitMessage: (args: { path: string }) => CommitMessage | Promise<CommitMessage>,
     codexPullRequest: (args: { path: string; base: string }) => PullDraft | Promise<PullDraft>,
+    codexCancel: () => void | Promise<void>,
     checkForUpdate: () => AppUpdate | null | Promise<AppUpdate | null>,
     installUpdate: () => null | Promise<null>,
 };
@@ -835,6 +841,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "codex_status": return mockCommandHandler(mockHandlers.codexStatus, "codex_status", args);
             case "codex_commit_message": return mockCommandHandler(mockHandlers.codexCommitMessage, "codex_commit_message", args);
             case "codex_pull_request": return mockCommandHandler(mockHandlers.codexPullRequest, "codex_pull_request", args);
+            case "codex_cancel": return mockCommandHandler(mockHandlers.codexCancel, "codex_cancel", args);
             case "check_for_update": return mockCommandHandler(mockHandlers.checkForUpdate, "check_for_update", args);
             case "install_update": return mockCommandHandler(mockHandlers.installUpdate, "install_update", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);

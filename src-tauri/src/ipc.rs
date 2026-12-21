@@ -90,6 +90,7 @@ fn commands() -> Commands<tauri::Wry> {
         codex::codex_status,
         codex::codex_commit_message,
         codex::codex_pull_request,
+        codex::codex_cancel,
         update::check_for_update,
         update::install_update,
     ]

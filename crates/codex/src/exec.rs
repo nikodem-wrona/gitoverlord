@@ -4,6 +4,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,14 @@ use crate::locate::child_path;
 const TIMEOUT: Duration = Duration::from_secs(180);
 const POLL: Duration = Duration::from_millis(100);
 
+/// Counts the requests to stop. A run stops when the count changes while it waits.
+static CANCELS: AtomicU64 = AtomicU64::new(0);
+
+/// Stops the `codex` process that runs now, if there is one.
+pub(crate) fn cancel() {
+    CANCELS.fetch_add(1, Ordering::SeqCst);
+}
+
 /// Makes a `codex` process with the install folders in its `PATH`.
 pub(crate) fn command(program: &Path) -> Command {
     let mut command = Command::new(program);
@@ -27,17 +36,28 @@ pub(crate) fn command(program: &Path) -> Command {
     command
 }
 
-/// Sends `prompt` to `codex exec` in `dir`, and returns the last message, which
-/// has the form of `schema`.
+/// Sends `prompt` to `codex exec`, and returns the last message, which has the
+/// form of `schema`.
 ///
-/// The sandbox is read-only, and Codex keeps no session files.
-pub(crate) fn run(
+/// The prompt holds all the text that Codex needs, so `codex` runs in an empty
+/// folder. It does not see the repository, and thus does not read its
+/// `AGENTS.md` or its configuration. The sandbox is read-only, and Codex keeps
+/// no session files.
+pub(crate) fn run(program: &Path, prompt: &str, schema: &Value) -> Result<String, GitError> {
+    run_counted(program, prompt, schema, &CANCELS)
+}
+
+/// `run`, which stops when `cancels` changes. Tests give their own count.
+fn run_counted(
     program: &Path,
-    dir: &Path,
     prompt: &str,
     schema: &Value,
+    cancels: &AtomicU64,
 ) -> Result<String, GitError> {
+    let seen = cancels.load(Ordering::SeqCst);
     let work = tempfile::tempdir().map_err(io_error)?;
+    let empty = work.path().join("work");
+    fs::create_dir(&empty).map_err(io_error)?;
     let schema_path = work.path().join("schema.json");
     let answer_path = work.path().join("answer.json");
     let log_path = work.path().join("log.txt");
@@ -51,7 +71,7 @@ pub(crate) fn run(
         .arg("--output-last-message")
         .arg(&answer_path)
         .arg("--cd")
-        .arg(dir)
+        .arg(&empty)
         .arg("-")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -64,7 +84,7 @@ pub(crate) fn run(
     let stdin = child.stdin.take();
     let input = prompt.to_owned();
     let writer = thread::spawn(move || stdin.map(|mut stdin| stdin.write_all(input.as_bytes())));
-    let success = wait(&mut child)?;
+    let success = wait(&mut child, cancels, seen)?;
     // A `codex` that stops early closes its input, and the write then fails. Its log tells why.
     let _ = writer.join();
 
@@ -76,20 +96,26 @@ pub(crate) fn run(
     Ok(answer)
 }
 
-/// Waits for `child` until `TIMEOUT`. Returns `true` when it exits with success.
-fn wait(child: &mut Child) -> Result<bool, GitError> {
+/// Waits for `child` until `TIMEOUT`, or until `cancels` is no longer `seen`.
+/// Returns `true` when it exits with success.
+fn wait(child: &mut Child, cancels: &AtomicU64, seen: u64) -> Result<bool, GitError> {
     let start = Instant::now();
     loop {
         if let Some(status) = child.try_wait().map_err(io_error)? {
             return Ok(status.success());
         }
-        if start.elapsed() > TIMEOUT {
+        let stop = if cancels.load(Ordering::SeqCst) != seen {
+            Some("Codex stopped.")
+        } else if start.elapsed() > TIMEOUT {
+            Some("Codex did not answer in 3 minutes. Check the network, then try again.")
+        } else {
+            None
+        };
+        if let Some(reason) = stop {
             // The process can exit between the check and the kill.
             let _ = child.kill();
             let _ = child.wait();
-            return Err(GitError::Service(
-                "Codex did not answer in 3 minutes. Check the network, then try again.".into(),
-            ));
+            return Err(GitError::Service(reason.into()));
         }
         thread::sleep(POLL);
     }
@@ -130,6 +156,35 @@ fn hide_console_window(_command: &mut Command) {}
 #[cfg(test)]
 mod tests {
     use super::failure_text;
+
+    #[cfg(unix)]
+    #[test]
+    fn stops_codex_after_a_cancel() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::time::{Duration, Instant};
+
+        let root = tempfile::tempdir().unwrap();
+        let program = root.path().join("codex");
+        std::fs::write(&program, "#!/bin/sh\nexec sleep 30\n").unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let cancels = Arc::new(AtomicU64::new(0));
+        let canceller = Arc::clone(&cancels);
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            canceller.fetch_add(1, Ordering::SeqCst);
+        });
+        let start = Instant::now();
+
+        let error = super::run_counted(&program, "", &serde_json::json!({}), &cancels);
+
+        assert_eq!(
+            error,
+            Err(git_core::GitError::Service("Codex stopped.".into()))
+        );
+        assert!(start.elapsed() < Duration::from_secs(10));
+    }
 
     #[test]
     fn reports_the_last_error_line() {

@@ -36,6 +36,12 @@ impl Codex {
     }
 }
 
+/// Stops the `codex` run of `Codex::commit_message` or `Codex::pull_request`
+/// that runs now. That run then gives `GitError::Service("Codex stopped.")`.
+pub fn cancel() {
+    exec::cancel();
+}
+
 /// Finds `codex` and reads how it signs in.
 #[must_use]
 pub fn status() -> CodexStatus {
