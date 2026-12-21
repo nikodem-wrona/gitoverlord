@@ -40,6 +40,15 @@
   --color-ok-soft: var(--color-active-soft);
   --color-fail-soft: rgb(255 77 94 / 18%);
 
+  /* Color: syntax. The code of the diff viewer. Warm greys and white, so
+     the green and the red of the changed lines stay clear. */
+  --color-syntax-keyword: #fff;
+  --color-syntax-string: #e2c290;
+  --color-syntax-number: #f0a476;
+  --color-syntax-comment: #929292;
+  --color-syntax-type: #d9cfc0;
+  --color-syntax-function: #f4f4f4;
+
   /* Type */
   --font-display:
     "Rajdhani", "Avenir Next Condensed", "Arial Narrow", sans-serif;

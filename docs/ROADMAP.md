@@ -97,6 +97,7 @@ Done when a large repository is smooth to browse.
 - [x] `GitBackend` trait and backend factory
 - [x] Open a repository and keep a list of recent repositories
 - [x] Status, paginated log, branches, diff
+- [x] Syntax colors in the diff viewer
 - [x] Virtualized history table and commit inspector
 - [x] File watcher that refreshes the interface
 

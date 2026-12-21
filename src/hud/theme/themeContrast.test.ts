@@ -10,6 +10,16 @@ import { DEFAULT_THEME, THEMES } from "./themes";
 const TEXT_RATIO = 4.5;
 const CONTROL_RATIO = 3;
 
+/** The colors of code in the diff viewer. */
+const SYNTAX_TOKENS = [
+  "--color-syntax-keyword",
+  "--color-syntax-string",
+  "--color-syntax-number",
+  "--color-syntax-comment",
+  "--color-syntax-type",
+  "--color-syntax-function",
+];
+
 /** The tokens of text. Each one must be readable on each surface. */
 const TEXT_TOKENS = [
   "--color-text",
@@ -20,6 +30,7 @@ const TEXT_TOKENS = [
   "--color-ok",
   "--color-warn",
   "--color-fail",
+  ...SYNTAX_TOKENS,
 ];
 
 /** The tokens of text in a selected row of a table. */
@@ -41,6 +52,8 @@ function surfaces(tokens: Map<string, string>) {
     panel,
     header: over(tokenColor(tokens, "--color-panel-header"), page),
     selectedRow: over(tokenColor(tokens, "--color-row-selected"), panel),
+    addedLine: over(tokenColor(tokens, "--color-ok-soft"), panel),
+    removedLine: over(tokenColor(tokens, "--color-fail-soft"), panel),
   };
 }
 
@@ -73,6 +86,18 @@ describe.each(THEMES.map((theme) => [theme.label, theme.id]))(
       );
       expect(low).toEqual([]);
     });
+
+    it.each(["addedLine", "removedLine"])(
+      "has readable code on an %s of a diff",
+      (surface) => {
+        const low = ratios(
+          tokens,
+          ["--color-text", ...SYNTAX_TOKENS],
+          surface,
+        ).filter((item) => item.ratio < TEXT_RATIO);
+        expect(low).toEqual([]);
+      },
+    );
 
     it("has visible borders on the controls", () => {
       const low = ["page", "panel"]

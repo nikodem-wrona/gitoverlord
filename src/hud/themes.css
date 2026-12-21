@@ -30,6 +30,12 @@
   --glow-active: 0 0 12px rgb(255 176 0 / 35%);
   --text-glow-active: 0 0 8px rgb(255 176 0 / 55%);
   --grid-line: rgb(255 190 100 / 3%);
+  --color-syntax-keyword: #ffb000;
+  --color-syntax-string: #d9c58c;
+  --color-syntax-number: #ff9661;
+  --color-syntax-comment: #a09079;
+  --color-syntax-type: #f2d3a2;
+  --color-syntax-function: #fff1da;
 }
 
 /* Mono: black, white, and grey only. White marks what is active. Red and amber stay for signals. */
@@ -43,4 +49,7 @@
   --color-ok-soft: rgb(255 255 255 / 10%);
   --glow-active: 0 0 12px rgb(255 255 255 / 30%);
   --text-glow-active: 0 0 8px rgb(255 255 255 / 45%);
+  --color-syntax-string: #b4b4b4;
+  --color-syntax-number: #c8c8c8;
+  --color-syntax-type: #e4e4e4;
 }

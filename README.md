@@ -26,7 +26,7 @@ gitoverlord is an open-source desktop Git client. It is an alternative to GitHub
 ## Features
 
 - **Commit timeline**: The timeline shows the commits of each branch. Select a commit to see its details, its files, and their diffs.
-- **Changes**: Stage files or hunks, then commit, amend, or discard. The diff viewer shows the added and the removed lines.
+- **Changes**: Stage files or hunks, then commit, amend, or discard. The diff viewer shows the added and the removed lines, with syntax colors for common languages.
 - **Branches and stash**: Create, switch, rename, and delete branches. Stash your changes, then apply, pop, or drop an entry.
 - **Sync**: Fetch, pull, push, and publish a branch, and see the progress of each operation. The application also fetches in the background.
 - **History operations**: Merge, rebase, cherry-pick, revert, and reset. The notification of each operation has an **Undo** button.

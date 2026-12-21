@@ -75,3 +75,31 @@
 .text {
   padding-right: var(--space-4);
 }
+
+/* Syntax colors. Each theme gives its own color for each kind of token. */
+.text [data-syntax="keyword"],
+.text [data-syntax="tag"] {
+  color: var(--color-syntax-keyword);
+  font-weight: 600;
+}
+
+.text [data-syntax="string"] {
+  color: var(--color-syntax-string);
+}
+
+.text [data-syntax="number"] {
+  color: var(--color-syntax-number);
+}
+
+.text [data-syntax="comment"] {
+  color: var(--color-syntax-comment);
+  font-style: italic;
+}
+
+.text [data-syntax="type"] {
+  color: var(--color-syntax-type);
+}
+
+.text [data-syntax="function"] {
+  color: var(--color-syntax-function);
+}

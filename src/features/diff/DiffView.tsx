@@ -5,6 +5,7 @@ import type { FileDiff, LineKind } from "@/ipc";
 
 import { type DiffRow, diffRows } from "./diffRows";
 import styles from "./DiffView.module.css";
+import { highlightRows, type SyntaxToken } from "./syntax";
 
 const SIGNS: Record<LineKind, string> = {
   context: " ",
@@ -16,6 +17,8 @@ interface DiffViewProps {
   /** The accessible name of the diff. */
   label: string;
   diff: FileDiff;
+  /** The path of the file. Its extension selects the syntax colors. */
+  path?: string;
   /** Makes the control at the end of a hunk header, for example a stage button. */
   hunkControl?(index: number, header: string): ReactNode;
 }
@@ -25,8 +28,12 @@ interface DiffViewProps {
  *
  * Only the lines in view are rendered, so a long diff stays fast.
  */
-export function DiffView({ label, diff, hunkControl }: DiffViewProps) {
+export function DiffView({ label, diff, path, hunkControl }: DiffViewProps) {
   const rows = useMemo(() => diffRows(diff), [diff]);
+  const syntax = useMemo(
+    () => (path === undefined ? undefined : highlightRows(rows, path)),
+    [rows, path],
+  );
   const { scrollRef, onScroll, window } = useRowWindow(rows.length);
 
   if (diff.binary) {
@@ -56,8 +63,13 @@ export function DiffView({ label, diff, hunkControl }: DiffViewProps) {
     >
       <div className={styles.rows}>
         <div style={{ height: window.before }} />
-        {rows.slice(window.start, window.end).map((row) => (
-          <DiffRowView key={row.key} row={row} hunkControl={hunkControl} />
+        {rows.slice(window.start, window.end).map((row, offset) => (
+          <DiffRowView
+            key={row.key}
+            row={row}
+            tokens={syntax?.[window.start + offset]}
+            hunkControl={hunkControl}
+          />
         ))}
         <div style={{ height: window.after }} />
       </div>
@@ -67,10 +79,11 @@ export function DiffView({ label, diff, hunkControl }: DiffViewProps) {
 
 interface DiffRowViewProps {
   row: DiffRow;
+  tokens: SyntaxToken[] | undefined;
   hunkControl?(index: number, header: string): ReactNode;
 }
 
-function DiffRowView({ row, hunkControl }: DiffRowViewProps) {
+function DiffRowView({ row, tokens, hunkControl }: DiffRowViewProps) {
   if (row.type !== "line") {
     return (
       <div data-row className={styles.row} data-kind={row.type}>
@@ -91,7 +104,22 @@ function DiffRowView({ row, hunkControl }: DiffRowViewProps) {
       <span className={styles.number}>{oldLine}</span>
       <span className={styles.number}>{newLine}</span>
       <span className={styles.sign}>{SIGNS[kind]}</span>
-      <span className={styles.text}>{text}</span>
+      <span className={styles.text}>
+        {tokens ? <Code tokens={tokens} /> : text}
+      </span>
     </div>
+  );
+}
+
+/** The tokens of one line, each kind in its syntax color. */
+function Code({ tokens }: { tokens: SyntaxToken[] }) {
+  return tokens.map((token, index) =>
+    token.kind ? (
+      <span key={index} data-syntax={token.kind}>
+        {token.text}
+      </span>
+    ) : (
+      token.text
+    ),
   );
 }

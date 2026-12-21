@@ -51,6 +51,7 @@ export function DiffPanel({
               <DiffView
                 label={`Diff of ${target.path}`}
                 diff={data}
+                path={target.path}
                 hunkControl={hunkControl}
               />
             )}
