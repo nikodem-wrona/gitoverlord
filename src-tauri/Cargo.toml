@@ -19,6 +19,7 @@ name = "gitoverlord_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+codex.workspace = true
 git-core.workspace = true
 github.workspace = true
 serde.workspace = true

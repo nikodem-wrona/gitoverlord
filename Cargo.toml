@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/git-core", "crates/github", "src-tauri"]
+members = ["crates/codex", "crates/git-core", "crates/github", "src-tauri"]
 
 [workspace.package]
 version = "0.2.0"
@@ -10,6 +10,7 @@ repository = "https://github.com/nikodem-wrona/gitoverlord"
 publish = false
 
 [workspace.dependencies]
+codex = { path = "crates/codex" }
 git-core = { path = "crates/git-core" }
 github = { path = "crates/github" }
 serde = { version = "1", features = ["derive"] }

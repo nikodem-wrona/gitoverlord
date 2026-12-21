@@ -2,6 +2,7 @@
 
 pub mod branches;
 pub mod changes;
+pub mod codex;
 pub mod commit;
 pub mod conflicts;
 pub mod github;

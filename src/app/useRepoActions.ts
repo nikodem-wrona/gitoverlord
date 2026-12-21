@@ -1,10 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-
 import { useRegisterActions } from "@/actions";
 import { branchActions } from "@/features/branches";
 import { changesActions } from "@/features/changes";
 import {
   createPullAction,
+  useGitHub,
   useGitHubAccount,
   usePullRequests,
 } from "@/features/github";
@@ -33,7 +32,7 @@ export function useRepoActions(repoPath: string, selected?: Commit): void {
   const summary = useRepoSummary(repoPath).data;
   const signedIn = Boolean(useGitHubAccount().data);
   const pulls = usePullRequests(repoPath, signedIn).data;
-  const client = useQueryClient();
+  const github = useGitHub();
   const history = useHistoryState(repoPath);
   const current = branches?.find((branch) => branch.current);
   const changes = (tree?.staged.length ?? 0) + (tree?.unstaged.length ?? 0);
@@ -45,6 +44,6 @@ export function useRepoActions(repoPath: string, selected?: Commit): void {
     ...historyActions(repo, history, branches, selected),
     ...syncActions(repo, summary, branches),
     ...upstreamActions(repo, history, current),
-    ...(signedIn ? [createPullAction(client, repoPath, pulls, current)] : []),
+    ...(signedIn ? [createPullAction(github, repoPath, pulls, current)] : []),
   ]);
 }

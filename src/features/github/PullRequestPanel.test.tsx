@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SAMPLE_SUMMARY } from "@/demo";
-import type { MockCommandHandlers } from "@/ipc";
+import { createDemoHandlers, SAMPLE_SUMMARY } from "@/demo";
+import { type MockCommandHandlers, mockCommands } from "@/ipc";
 import { mockRepository } from "@/test/mockRepository";
 
 import { PullRequestPanel } from "./PullRequestPanel";
@@ -13,6 +13,19 @@ const PATH = SAMPLE_SUMMARY.path;
 function renderPanel() {
   renderWithGitHub(<PullRequestPanel title="Pull requests" repoPath={PATH} />);
 }
+
+async function openCreateDialog() {
+  renderPanel();
+  const create = await screen.findByRole("button", {
+    name: "Create a pull request…",
+  });
+  await waitFor(() => expect(create).toBeEnabled());
+  fireEvent.click(create);
+  await screen.findByRole("dialog");
+}
+
+const createButton = () =>
+  screen.getByRole("button", { name: "Open the pull request into main" });
 
 describe("PullRequestPanel", () => {
   it("lists the pull requests with their checks, and opens one on GitHub", async () => {
@@ -37,22 +50,68 @@ describe("PullRequestPanel", () => {
     );
   });
 
-  it("creates a pull request from the current branch", async () => {
-    mockRepository({ githubAccount: () => ACCOUNT });
-    renderPanel();
-
-    const create = await screen.findByRole("button", {
-      name: "Create a pull request…",
+  it("creates a pull request with a title and a description", async () => {
+    // The spy keeps the demo handler, so the new pull request shows in the list.
+    const handlers = createDemoHandlers();
+    const githubCreatePullRequest = vi.fn<
+      MockCommandHandlers["githubCreatePullRequest"]
+    >(handlers.githubCreatePullRequest);
+    mockCommands({
+      ...handlers,
+      githubAccount: () => ACCOUNT,
+      githubCreatePullRequest,
     });
-    await waitFor(() => expect(create).toBeEnabled());
-    fireEvent.click(create);
-    const field = screen.getByRole("textbox", { name: "Title" });
-    fireEvent.change(field, { target: { value: "feat: tune the HUD" } });
-    fireEvent.submit(field);
+    await openCreateDialog();
+
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Title" }), {
+      target: { value: "feat: tune the HUD" },
+    });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "Description" }),
+      { target: { value: "Tunes *the HUD*." } },
+    );
+    fireEvent.click(createButton());
 
     const grid = screen.getByRole("grid", { name: "Pull requests" });
     expect(await within(grid).findByText("feat: tune the HUD")).toBeVisible();
     expect(screen.getAllByText("Pull request #43 opened")).not.toHaveLength(0);
+    expect(githubCreatePullRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ body: "Tunes *the HUD*.", base: "main" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("lets Codex write the pull request", async () => {
+    mockRepository({ githubAccount: () => ACCOUNT });
+    await openCreateDialog();
+
+    const write = await screen.findByRole("button", {
+      name: "Write the pull request with Codex",
+    });
+    await waitFor(() => expect(write).toBeEnabled());
+    fireEvent.click(write);
+
+    const field = (name: string) =>
+      screen.getByRole<HTMLTextAreaElement>("textbox", { name });
+    await waitFor(() =>
+      expect(field("Title").value).toMatch(/^Merge .+ into main$/),
+    );
+    expect(field("Description").value).toContain("demo Codex");
+  });
+
+  it("needs a title, and hides Codex when it is not installed", async () => {
+    mockRepository({
+      githubAccount: () => ACCOUNT,
+      codexStatus: () => "missing",
+    });
+    await openCreateDialog();
+
+    expect(createButton()).toBeDisabled();
+    expect(createButton()).toHaveAttribute("title", "Write a title first.");
+    expect(
+      screen.queryByRole("button", { name: /with Codex/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for a sign-in when the user is not signed in", async () => {

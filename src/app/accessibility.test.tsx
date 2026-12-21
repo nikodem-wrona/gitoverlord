@@ -1,5 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, it } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import { expectAccessible } from "@/test/axe";
 import { mockRepository } from "@/test/mockRepository";
@@ -53,6 +53,25 @@ describe("accessibility", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Options" }));
     await screen.findByRole("textbox", { name: "Client ID" });
+    await screen.findByText(/signed in with ChatGPT/);
+
+    await expectAccessible();
+  });
+
+  it("has no axe violations in the dialog of a new pull request", async () => {
+    mockRepository({ githubAccount: () => ({ login: "octocat", name: null }) });
+    renderWithProviders(<AppShell />);
+    await screen.findByRole("grid", { name: "Commit log" });
+    await openTab("Pull requests");
+
+    const create = await screen.findByRole("button", {
+      name: "Create a pull request…",
+    });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await screen.findByRole("button", {
+      name: "Write the pull request with Codex",
+    });
 
     await expectAccessible();
   });

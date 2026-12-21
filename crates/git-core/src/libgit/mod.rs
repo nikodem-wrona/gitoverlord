@@ -10,6 +10,7 @@ mod discard;
 mod hunk;
 mod log;
 mod operation;
+mod patch;
 mod refs;
 mod remotes;
 mod stash;
@@ -28,8 +29,8 @@ use git2::Repository;
 use crate::cli::sequence::{self, Step};
 use crate::cli::{branch, commit, remote, resolve, stage, stash as stash_cli};
 use crate::model::{
-    Branch, CommitDetail, ConflictFile, DiffTarget, FileDiff, HostToken, HunkTarget, LogPage,
-    OperationResult, Progress, Remote, RepoSummary, ResetMode, ResetReceipt, Resolution,
+    Branch, ChangeText, CommitDetail, ConflictFile, DiffTarget, FileDiff, HostToken, HunkTarget,
+    LogPage, OperationResult, Progress, Remote, RepoSummary, ResetMode, ResetReceipt, Resolution,
     StashEntry, WorkingTree,
 };
 use crate::{GitBackend, GitError};
@@ -110,6 +111,14 @@ impl GitBackend for Git2Backend {
 
     fn remotes(&self) -> Result<Vec<Remote>, GitError> {
         remotes::read(&self.repo)
+    }
+
+    fn staged_changes(&self) -> Result<ChangeText, GitError> {
+        patch::staged(&self.repo)
+    }
+
+    fn branch_changes(&self, base: &str) -> Result<ChangeText, GitError> {
+        patch::branch(&self.repo, base)
     }
 
     fn stage(&self, paths: &[String]) -> Result<(), GitError> {

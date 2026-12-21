@@ -127,6 +127,7 @@ pub async fn github_create_pull_request(
     app: AppHandle,
     path: String,
     title: String,
+    body: String,
     base: String,
 ) -> Result<CreatedPull, GitError> {
     run_blocking(move || {
@@ -140,7 +141,7 @@ pub async fn github_create_pull_request(
             .and_then(|branch| github::branch_on_remote(branch, &remote))
             .ok_or_else(|| GitError::Rejected(format!("Publish the branch to {remote} first.")))?;
         with_github(&app, |hub| {
-            hub.create_pull_request(&repository, &title, &head, &base)
+            hub.create_pull_request(&repository, &title, &body, &head, &base)
         })
     })
     .await
@@ -178,6 +179,6 @@ fn client_id(app: &AppHandle) -> String {
     app.state::<Session>().client_ids().app().client_id
 }
 
-fn hub_remote(repo: &dyn GitBackend) -> Result<Option<(String, RepoId)>, GitError> {
+pub(crate) fn hub_remote(repo: &dyn GitBackend) -> Result<Option<(String, RepoId)>, GitError> {
     Ok(github::github_remote(&repo.remotes()?))
 }

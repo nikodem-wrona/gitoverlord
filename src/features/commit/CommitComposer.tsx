@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { ActionButton, useRegisterActions } from "@/actions";
+import { type Action, ActionButton, useRegisterActions } from "@/actions";
+import { useCodexStatus, writeCommitAction } from "@/features/codex";
 import {
   useCommitDetail,
   useRepoSummary,
@@ -8,7 +9,7 @@ import {
   useWorkingTree,
 } from "@/features/repository";
 import { Checkbox, Panel, TextField } from "@/hud";
-import type { CommitDetail } from "@/ipc";
+import type { CommitDetail, CommitMessage } from "@/ipc";
 
 import { commitAction, type CommitDraft, EMPTY_DRAFT } from "./commitAction";
 import styles from "./CommitComposer.module.css";
@@ -37,7 +38,8 @@ export function CommitComposer({ repoPath, delay }: CommitComposerProps) {
     { staged, hasHead: headHash !== undefined },
     () => setDraft(EMPTY_DRAFT),
   );
-  useRegisterActions([action]);
+  const write = useCodexWriter(repoPath, staged, update);
+  useRegisterActions(write ? [action, write] : [action]);
 
   return (
     <Panel title="Commit console" meta={`${staged} staged`} delay={delay}>
@@ -56,6 +58,7 @@ export function CommitComposer({ repoPath, delay }: CommitComposerProps) {
           onChange={(description) => update({ description })}
           placeholder="Say why the change is necessary. This is optional."
         />
+        {write && <CodexTool action={write} />}
         <Checkbox
           label="Amend the last commit"
           checked={draft.amend}
@@ -69,6 +72,25 @@ export function CommitComposer({ repoPath, delay }: CommitComposerProps) {
         />
       </div>
     </Panel>
+  );
+}
+
+/** The action that writes the message with Codex. `undefined` without Codex, so no button only tells to install it. */
+function useCodexWriter(
+  repoPath: string,
+  staged: number,
+  onWritten: (message: CommitMessage) => void,
+): Action | undefined {
+  const codex = useCodexStatus().data;
+  if (codex === undefined || codex === "missing") return undefined;
+  return writeCommitAction(repoPath, codex, staged, onWritten);
+}
+
+function CodexTool({ action }: { action: Action }) {
+  return (
+    <div className={styles.tools}>
+      <ActionButton action={action} text="Write with Codex" compact />
+    </div>
   );
 }
 

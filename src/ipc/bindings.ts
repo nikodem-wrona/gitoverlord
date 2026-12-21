@@ -135,9 +135,18 @@ export const commands = {
 	 */
 	githubPullRequests: (path: string, options?: InvokeOptions) => typedError<PullList | null, GitError>(__TAURI_INVOKE("github_pull_requests", { path }, options)),
 	/**  Opens a pull request from the upstream of the current branch into `base`. */
-	githubCreatePullRequest: (path: string, title: string, base: string, options?: InvokeOptions) => typedError<CreatedPull, GitError>(__TAURI_INVOKE("github_create_pull_request", { path, title, base }, options)),
+	githubCreatePullRequest: (path: string, title: string, body: string, base: string, options?: InvokeOptions) => typedError<CreatedPull, GitError>(__TAURI_INVOKE("github_create_pull_request", { path, title, body, base }, options)),
 	/**  Opens a GitHub page in the browser of the user. Other addresses are refused. */
 	openGithubPage: (url: string, options?: InvokeOptions) => typedError<null, GitError>(__TAURI_INVOKE("open_github_page", { url }, options)),
+	/**  Whether `codex` is installed, and how it signs in. */
+	codexStatus: (options?: InvokeOptions) => typedError<CodexStatus, GitError>(__TAURI_INVOKE("codex_status", undefined, options)),
+	/**  Writes a commit message for the staged changes. */
+	codexCommitMessage: (path: string, options?: InvokeOptions) => typedError<CommitMessage, GitError>(__TAURI_INVOKE("codex_commit_message", { path }, options)),
+	/**
+	 *  Writes the title and the description of a pull request from the current
+	 *  branch into `base`.
+	 */
+	codexPullRequest: (path: string, base: string, options?: InvokeOptions) => typedError<PullDraft, GitError>(__TAURI_INVOKE("codex_pull_request", { path, base }, options)),
 	/**  Asks the release server for a newer version. `None` when this version is the newest. */
 	checkForUpdate: (options?: InvokeOptions) => typedError<AppUpdate | null, GitError>(__TAURI_INVOKE("check_for_update", undefined, options)),
 	/**
@@ -204,6 +213,17 @@ export type ClientIdSource =
 /**  The gitoverlord OAuth app. */
 "builtIn";
 
+/**  Whether Codex can write, and what pays for its use. */
+export type CodexStatus = 
+/**  The `codex` program is not installed, or gitoverlord did not find it. */
+"missing" | 
+/**  `codex` is installed, but nobody signed in. The user runs `codex login`. */
+"signedOut" | 
+/**  `codex` signed in with ChatGPT. The plan of the user pays. */
+"plan" | 
+/**  `codex` signed in with an OpenAI API key. The API bills each request. */
+"apiKey";
+
 /**  One commit in the history. */
 export type Commit = {
 	hash: string,
@@ -225,6 +245,13 @@ export type CommitDetail = {
 	email: string,
 	/**  The changes against the first parent. */
 	files: FileDelta[],
+};
+
+/**  A commit message: the subject line and the body. */
+export type CommitMessage = {
+	summary: string,
+	/**  Empty when the summary says enough. */
+	description: string,
 };
 
 /**  A part of a file with conflict markers. */
@@ -458,6 +485,12 @@ export type Progress = {
 	phase: string,
 	/**  The part of the phase that is done, from 0 to 100. `None` when `git` gives no total. */
 	percent: number | null,
+};
+
+/**  The title and the Markdown description of a pull request. */
+export type PullDraft = {
+	title: string,
+	body: string,
 };
 
 /**  The open pull requests of one repository. The most recently changed is first. */
@@ -705,8 +738,11 @@ export type MockCommandHandlers = {
     githubSignOut: () => null | Promise<null>,
     githubRepositories: () => HubRepository[] | Promise<HubRepository[]>,
     githubPullRequests: (args: { path: string }) => PullList | null | Promise<PullList | null>,
-    githubCreatePullRequest: (args: { path: string; title: string; base: string }) => CreatedPull | Promise<CreatedPull>,
+    githubCreatePullRequest: (args: { path: string; title: string; body: string; base: string }) => CreatedPull | Promise<CreatedPull>,
     openGithubPage: (args: { url: string }) => null | Promise<null>,
+    codexStatus: () => CodexStatus | Promise<CodexStatus>,
+    codexCommitMessage: (args: { path: string }) => CommitMessage | Promise<CommitMessage>,
+    codexPullRequest: (args: { path: string; base: string }) => PullDraft | Promise<PullDraft>,
     checkForUpdate: () => AppUpdate | null | Promise<AppUpdate | null>,
     installUpdate: () => null | Promise<null>,
 };
@@ -796,6 +832,9 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "github_pull_requests": return mockCommandHandler(mockHandlers.githubPullRequests, "github_pull_requests", args);
             case "github_create_pull_request": return mockCommandHandler(mockHandlers.githubCreatePullRequest, "github_create_pull_request", args);
             case "open_github_page": return mockCommandHandler(mockHandlers.openGithubPage, "open_github_page", args);
+            case "codex_status": return mockCommandHandler(mockHandlers.codexStatus, "codex_status", args);
+            case "codex_commit_message": return mockCommandHandler(mockHandlers.codexCommitMessage, "codex_commit_message", args);
+            case "codex_pull_request": return mockCommandHandler(mockHandlers.codexPullRequest, "codex_pull_request", args);
             case "check_for_update": return mockCommandHandler(mockHandlers.checkForUpdate, "check_for_update", args);
             case "install_update": return mockCommandHandler(mockHandlers.installUpdate, "install_update", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);

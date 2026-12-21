@@ -2,6 +2,7 @@ import type { CommitDetail, LogPage, MockCommandHandlers } from "@/ipc";
 
 import * as branches from "./demoBranches";
 import * as changes from "./demoChanges";
+import { codexHandlers } from "./demoCodex";
 import { conflictHandlers } from "./demoConflicts";
 import * as hub from "./demoGitHub";
 import {
@@ -31,6 +32,7 @@ export function createDemoHandlers(): MockCommandHandlers {
     ...surgeryHandlers(repo),
     ...conflictHandlers(repo),
     ...updateHandlers(),
+    ...codexHandlers(repo),
     stageFiles: ({ files }) => changes.stage(repo, files),
     unstageFiles: ({ files }) => changes.unstage(repo, files),
     // The sample diff has one hunk, so a hunk is the whole file.
